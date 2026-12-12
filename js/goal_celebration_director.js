@@ -1124,7 +1124,22 @@
         return pickById('terremoto_tribuna');
       }
       if (ctx.isFirstGoal && !this.recentIds.includes('grito_gol')) {
-        return pickById('grito_gol');
+        const shout = pickById('grito_gol');
+        if (!ctx.wolfAvailable || this.reduceMotion) return shout;
+        // Keep the interactive slide and subsequent goals on the original preset.
+        return {
+          ...shout,
+          title: 'EL BAILE DEL LOBO',
+          subtitle: '¡El goleador marca el paso y la tribuna responde!',
+          cameraStyle: 'wolf_duet',
+          mascotEvent: 'murguero',
+          lobitoPose: 'goalDuet',
+          wave: true,
+          wolfTotem: false,
+          shockwave: false,
+          shake: 0,
+          confetti: 0.35
+        };
       }
       if (Math.random() < 0.08 && !this.recentIds.includes('celebracion_sorpresa')) {
         return pickById('celebracion_sorpresa');

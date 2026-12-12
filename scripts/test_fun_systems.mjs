@@ -122,6 +122,11 @@ assert.equal(startState.combo, 1);
 
 const hit1 = challenge.checkBallShot({ x: 2.65, y: 1.85, z: -52.3 }, -51.5);
 assert.ok(hit1 && hit1.pointsAwarded === 300, 'Top corner target should award 300 pts at x1');
+assert.equal(challenge.wolfReaction(), 'celebrate');
+challenge.update(1.4, 5);
+assert.equal(challenge.wolfReaction(), 'arquero');
+challenge.update(2, 6);
+assert.equal(challenge.wolfReaction(), 'arquero');
 assert.equal(audioHits, 1);
 
 const hit2 = challenge.checkBallShot({ x: -2.65, y: 0.58, z: -52.3 }, -51.5);
@@ -132,8 +137,12 @@ challenge.onMiss();
 assert.equal(challenge.combo, 1, 'Miss must reset combo to 1');
 
 challenge.start('crossbar');
+assert.equal(challenge.wolfReaction(), 'arquero');
 const barHit = challenge.checkBallShot({ x: 0.5, y: 2.42, z: -52.3 }, -51.5);
 assert.ok(barHit && barHit.pointsAwarded === 400, 'Crossbar hit should award 400 pts');
+assert.equal(challenge.wolfReaction(), 'estrella');
+challenge.update(60, 100);
+assert.equal(challenge.wolfReaction(), 'arquero');
 
 const medals = ctx.ArcadeChallengeManager.getMedals();
 assert.equal(medals.find((m) => m.id === 'sniper_600').unlocked, true);
@@ -167,4 +176,166 @@ assert.equal(upd.flashAlpha, 0, 'noFlash must suppress flashAlpha');
 assert.equal(upd.timeScale, 1, 'reduceMotion must suppress slowMo');
 assert.ok(Math.abs(upd.shakeOffset.x) === 0, 'reduceMotion must suppress shake');
 
-console.log('FUN_SYSTEMS_TEST_PASS: MascotEventDirector, ArcadeChallengeManager, Medals & GoalCelebrationDirector verified.');
+// The first ordinary home goal hands the existing 4.1 s shot to the wolf.
+const first = { isHomeGoal: true, minute: 8, isFirstGoal: true, shotDistance: 12, wolfAvailable: true };
+const show = new ctx.GoalCelebrationDirector(scene);
+const opening = show.start(first);
+assert.equal(opening.id, 'grito_gol');
+assert.equal(opening.duration, 4.1);
+assert.equal(opening.cameraStyle, 'wolf_duet');
+assert.equal(opening.mascotEvent, 'murguero');
+assert.notEqual(show.selectCelebration(first).id, opening.id);
+assert.equal(show.selectCelebration({ ...first, isHomeGoal: false }).id, 'rival_goal');
+assert.equal(show.triggerInteractive(1).style, 'knee_slide');
+assert.notEqual(show.current.cameraStyle, 'wolf_duet');
+show.skip();
+assert.ok(show.update(1 / 60, 0).done);
+const classic = new ctx.GoalCelebrationDirector(scene);
+assert.equal(classic.selectCelebration({ ...first, wolfAvailable: false }).cameraStyle, 'low_dutch');
+classic.reduceMotion = true;
+assert.equal(classic.selectCelebration(first).cameraStyle, 'low_dutch');
+
+const wolf = new ctx.THREE.Group();
+for (const key of ['bodyPivot', 'legL', 'legR', 'armL', 'armR', 'earL', 'head', 'sunglasses']) {
+  wolf.userData[key] = new ctx.THREE.Group();
+}
+const dancer = new ctx.MascotController(wolf);
+const parts = wolf.userData;
+for (const fps of [30, 60]) {
+  let frame = 0;
+  const sample = (beat) => {
+    while (frame <= Math.round(beat * 0.456 * fps)) {
+      const time = frame++ / fps;
+      dancer.update(1 / fps, 123 + time, { pose: 'goalDuet', danceBeat: time / 0.456 });
+    }
+  };
+  sample(0);
+  assert.equal(parts.sunglasses.visible, false);
+  sample(1.5);
+  assert.ok(parts.legL.rotation.x < parts.legR.rotation.x);
+  assert.ok(parts.armR.rotation.z > 1);
+  sample(2.5);
+  assert.ok(parts.legR.rotation.x < parts.legL.rotation.x);
+  assert.ok(parts.armL.rotation.z < -1);
+  sample(5.5);
+  assert.ok(parts.bodyPivot.position.y > 0.35);
+  assert.ok(parts.sunglasses.visible);
+  sample(8);
+  assert.ok(parts.bodyPivot.position.y < 0.08);
+  assert.ok(parts.armR.rotation.z > 1.5);
+  dancer.update(1 / fps, 124, { pose: 'idle' });
+  assert.equal(parts.sunglasses.visible, false);
+}
+
+// Headless match seam: real clock, AI, input, goal detection and directors.
+// Stub only browser services, sound and rendering. This is not a WebGL test.
+for (const name of ['afa_fixture', 'match_state', 'input_controller', 'physics_engine', 'tactical_ai', 'game_engine']) {
+  vm.runInContext(fs.readFileSync(`js/${name}.js`, 'utf8'), ctx, { filename: name });
+}
+ctx.document = { getElementById: () => null };
+ctx.navigator = { getGamepads: () => [] };
+ctx.addEventListener = () => {};
+ctx.AudioEngine = class {
+  setEnabled() {}
+  playWhistle() {}
+  playGoalRoar() {}
+  playMurgaRhythm() {}
+  setCrowdDanger() {}
+};
+ctx.PlayerRenderer = {
+  createPlayerFigure: () => ({ group: new ctx.THREE.Group() }),
+  updatePose(fig, player, dt, time, phase, style) { fig.style = style; }
+};
+ctx.THREE.Vector3.prototype.lerp = function (v, alpha) {
+  for (const k of ['x', 'y', 'z']) this[k] += (v[k] - this[k]) * alpha;
+};
+
+for (const skip of [true, false]) {
+  const game = new ctx.GameEngine();
+  const ms = game.matchState;
+  for (const key of ['_syncAudioIcon', '_showHudForMatch', '_updateScoreboard', '_setCommentary']) {
+    game[key] = () => {};
+  }
+  for (const key of ['matchGroup', 'camera', 'ballMesh', 'ballShadowMesh', 'dropRingMesh', 'activeRingMesh']) {
+    game[key] = new ctx.THREE.Group();
+  }
+  game.camera.aspect = skip ? 1080 / 640 : 390 / 844;
+  game.stadiumRefs = { crowdFlags: [], highwayCars: [] };
+  game.celebrationDirector = new ctx.GoalCelebrationDirector(scene);
+  game.mascotDirector = new ctx.MascotEventDirector();
+  game.mascotController = new ctx.MascotController(wolf);
+  game.startMatch(ctx.AFA_DATA.getWeeklyMatch());
+  const dt = 1 / 60;
+  for (let i = 0; i < 40 && ms.phase === 'KICKOFF'; i++) game._stepSimulation(dt);
+  assert.equal(ms.phase, 'PLAYING');
+  const striker = ms.players[ms.activeHomeIndex];
+  striker.z = -41;
+  striker.x = 0;
+  ms.lastTouchPlayerId = striker.id;
+  ms.ownerPlayerId = null;
+  ms.ball = { x: 2.6, y: 1.4, z: -52.48, vx: 0, vy: 0, vz: -22 };
+  game.physics.stepBall(ms, dt);
+  assert.equal(ms.phase, 'GOAL_CELEBRATION');
+  assert.equal(game.mascotDirector.active.id, 'murguero');
+  let frame = 0;
+  while (frame < 260 && ms.phase === 'GOAL_CELEBRATION') {
+    frame++;
+    game.lastCelebrationResult = game.celebrationDirector.update(dt, frame * dt, striker, ms.ball);
+    game._stepSimulation(dt);
+    const ball = { ...ms.ball };
+    game._syncVisuals(dt, frame * dt);
+    game._updateCamera(dt, frame * dt);
+    assert.deepEqual({ ...ms.ball }, ball);
+    if (frame === 160) {
+      assert.ok(parts.sunglasses.visible);
+      assert.equal(game.playerMeshes[ms.activeHomeIndex].style, 'dance');
+      assert.ok(striker.x < game.camLook.x && game.camLook.x < wolf.position.x);
+      assert.ok(game.camPos.z - striker.z > (skip ? 9 : 12));
+      if (skip) game.skipGoalCelebration();
+    }
+  }
+  if (skip) assert.equal(frame, 161);
+  else assert.ok(frame >= 246);
+  assert.equal(ms.phase, 'KICKOFF');
+  assert.equal(ms.kickoffTeam, 'away');
+  assert.deepEqual([ms.scoreHome, ms.scoreAway], [1, 0]);
+  assert.equal(game.mascotDirector.active, null);
+  assert.equal(parts.sunglasses.visible, false);
+  assert.ok(wolf.position.x < -35);
+
+  // Run the challenge clock through a real end transition and verify that
+  // Escape cannot resume a regular match behind the result card.
+  const modal = { classList: new Set(['hidden']) };
+  modal.classList.remove = modal.classList.delete;
+  modal.classList.contains = modal.classList.has;
+  const pause = { classList: { add() {}, remove() {} } };
+  ctx.document.getElementById = id => {
+    if (id === 'modal-challenge-end') return modal;
+    if (id === 'modal-pause') return pause;
+    return null;
+  };
+  game.togglePause();
+  assert.equal(ms.phase, 'PAUSED');
+  game.togglePause();
+  assert.equal(ms.phase, 'KICKOFF');
+  game.matchGroup.remove = () => {};
+  game._updateCameraLabel = () => {};
+  game.arcadeChallenge = new ctx.ArcadeChallengeManager(scene);
+  const results = [];
+  game.onChallengeEnd = result => results.push({ ...result });
+  game.startChallenge(ctx.AFA_DATA.getWeeklyMatch(), 'crossbar');
+  game.arcadeChallenge.checkBallShot({ x: 0, y: 2.42, z: -52.3 }, -51.5);
+  game._syncVisuals(dt, 1);
+  assert.equal(game.mascotController.currentPose, 'estrella');
+  game.arcadeChallenge.update(60 - 2 * dt, 60);
+  for (let i = 0; i < 4; i++) game._syncVisuals(dt, 60 + i * dt);
+  assert.deepEqual(results, [{ mode: 'crossbar', score: 400, hits: 1 }]);
+  game.togglePause();
+  assert.equal(ms.phase, 'PAUSED');
+  game.startChallenge(ctx.AFA_DATA.getWeeklyMatch(), 'crossbar');
+  assert.ok(modal.classList.contains('hidden'));
+  assert.equal(game.arcadeChallenge.timeLeft, 60);
+  assert.equal(game.arcadeChallenge.score, 0);
+  ctx.document.getElementById = () => null;
+}
+console.log('FUN_SYSTEMS_TEST_PASS: mascot, challenges, medals, celebrations and goal handoff.');

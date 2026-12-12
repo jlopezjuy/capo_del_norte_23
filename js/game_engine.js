@@ -5,6 +5,7 @@
   'use strict';
 
   const FIXED_DT = 1 / 60;
+  const MURGA_BEAT = 4 * 0.114; // Four sixteenths in AudioEngine.playMurgaRhythm.
 
   class GameEngine {
     constructor() {
@@ -766,6 +767,8 @@
         const isDecisive = Math.abs(this.matchState.scoreHome - this.matchState.scoreAway) <= 1;
         const cel = this.celebrationDirector.start({
           isHomeGoal: scoringTeam === 'home',
+          wolfAvailable: !!(scorer && this.mascotController && this.mascotDirector
+            && this.mascotDirector.getFrequency() !== 'off'),
           teamName: scoringTeam === 'home' ? homeName : this.currentFixture.opponent.name,
           awayId: this.currentFixture.opponent.id,
           awayShort: this.currentFixture.opponent.shortName,
@@ -786,7 +789,7 @@
         this.matchState.celebrationStyle = cel.style;
         this.audio.playGoalRoar(scoringTeam === 'home', cel.audioCue || 'stadium');
         if (scoringTeam === 'home' && this.mascotDirector && (cel.lobitoPose || cel.mascotBoost)) {
-          this.mascotDirector.triggerEvent(cel.lobitoPose || 'estrella', {
+          this.mascotDirector.triggerEvent(cel.mascotEvent || cel.lobitoPose || 'estrella', {
             phase: 'GOAL_CELEBRATION',
             celebrationActive: true,
             challengeActive: false,
@@ -1712,8 +1715,15 @@
         this.crowdSystem.update(elapsed, excitement, isGoal, waveOn, this.crowdFrustrationTimer > 0 ? 1.0 : 0.0, goalTeam);
       }
 
-      // Lobito Mascot & MascotEventDirector update
+      // Use the director's clock so the dancers always start on the same pickup.
+      const danceBeat = (this.lastCelebrationResult.elapsedInCel || 0) / MURGA_BEAT;
       if (this.mascotController) {
+        const wasDancing = this.mascotController.currentPose === 'goalDuet';
+        const duet = isHomeGoal && this.lastCelebrationResult.cameraStyle === 'wolf_duet'
+          && !this.reduceMotion && this.mascotDirector?.getFrequency() !== 'off';
+        if (wasDancing && !duet && this.mascotDirector?.active?.id === 'murguero') {
+          this.mascotDirector.cancel();
+        }
         const mEvt = this.mascotDirector ? this.mascotDirector.active : null;
         if (mEvt && mEvt.id !== this._lastMascotEventId) {
           this._lastMascotEventId = mEvt.id;
@@ -1747,11 +1757,21 @@
         let targetRot = Math.atan2(ms.ball.x - targetX, ms.ball.z - targetZ);
 
         if (this.challengeModeActive) {
-          mascotPose = (this.arcadeChallenge && this.arcadeChallenge.hits > 0 && (elapsed % 3 < 0.9)) ? 'celebrate' : 'arquero';
+          mascotPose = this.arcadeChallenge && !this.reduceMotion && this.mascotDirector?.getFrequency() !== 'off'
+            ? this.arcadeChallenge.wolfReaction() : 'arquero';
           targetX = 4.6;
           targetZ = -50.8;
           targetRot = -0.35;
-        } else if (isHomeGoal) {
+        } else if (duet) {
+          // Stage beside the stationary scorer, outside the teammates' huddle.
+          const scorer = ms.players.find((p) => p.id === this.celebrationScorerId);
+          if (scorer) {
+            mascotPose = 'goalDuet';
+            targetX = scorer.x + 3.1;
+            targetZ = Math.max(-50, scorer.z - 0.9);
+            targetRot = -0.16;
+          }
+        } else if (isHomeGoal && this.lastCelebrationResult.cameraStyle !== 'wolf_duet') {
           mascotPose = (this.lastCelebrationResult && this.lastCelebrationResult.lobitoPose) || 'celebrate';
           if (this.lastCelebrationResult && this.lastCelebrationResult.cameraStyle === 'mascot_closeup') {
             targetX = 0;
@@ -1783,7 +1803,8 @@
         const dxM = targetX - curPos.x;
         const dzM = targetZ - curPos.z;
         const distM = Math.hypot(dxM, dzM);
-        if (distM > 14.0 && (isHomeGoal || this.challengeModeActive || ms.phase === 'LOBBY' || ms.phase === 'KICKOFF')) {
+        const cut = isHomeGoal || this.challengeModeActive || ms.phase === 'LOBBY' || ms.phase === 'KICKOFF';
+        if (duet || wasDancing || (distM > 14.0 && cut)) {
           this.mascotController.moveTo(targetX, targetZ, targetRot);
           curPos.x = targetX;
           curPos.z = targetZ;
@@ -1798,7 +1819,7 @@
         } else {
           this.mascotController.moveTo(targetX, targetZ, targetRot);
         }
-        this.mascotController.update(dt, elapsed, { pose: mascotPose });
+        this.mascotController.update(dt, elapsed, { pose: mascotPose, danceBeat });
       }
 
       // Challenge HUD update
@@ -1816,11 +1837,11 @@
           this.challengeModeActive = false;
           this.matchState.phase = 'PAUSED';
           const endModal = document.getElementById('modal-challenge-end');
-          const endScore = document.getElementById('ch-end-score');
           const endBest = document.getElementById('ch-end-best');
-          if (endScore) endScore.textContent = String(ch.score);
           if (endBest) endBest.textContent = String(ch.best);
+          this.onChallengeEnd?.({ mode: this.arcadeChallenge.mode, score: ch.score, hits: ch.hits });
           if (endModal) endModal.classList.remove('hidden');
+          document.getElementById('ch-end-retry')?.focus();
           if (this.audio) this.audio.playWhistle('fulltime');
         }
       }
@@ -1976,8 +1997,12 @@
           fig.group.position.set(p.x, 0, p.z);
           fig.group.rotation.y = p.rotY;
           const isScorer = p.id === this.celebrationScorerId;
-          const pStyle = isScorer ? celStyle : (celStyle === 'dance' ? 'dance' : 'grito');
-          global.PlayerRenderer.updatePose(fig, p, dt, elapsed, ms.phase, pStyle);
+          const joinDance = isHomeGoal && danceBeat >= 1 && this.mascotController?.currentPose === 'goalDuet'
+            && (isScorer || this.celebrationTeammateIds.includes(p.id));
+          const pStyle = isScorer || celStyle === 'dance' ? celStyle : 'grito';
+          // PlayerRenderer's dance uses 7.8 rad/s. One half-cycle per drum beat.
+          const clock = joinDance ? (danceBeat - 1) * Math.PI / 7.8 : elapsed;
+          global.PlayerRenderer.updatePose(fig, p, dt, clock, ms.phase, joinDance ? 'dance' : pStyle);
         }
 
         if (idx === ms.activeHomeIndex) {
@@ -2093,6 +2118,12 @@
           const cz = this.celebrationTarget.z;
           targetPos.set(cx - Math.sign(cx) * 7.2, 2.7, cz + 6.5);
           targetLook.set(scorer.x, 1.25, scorer.z);
+        } else if (camStyle === 'wolf_duet' && this.mascotController?.currentPose === 'goalDuet' && scorer) {
+          // Leave headroom below the score banner and widen the two-shot in portrait.
+          const center = scorer.x + 1.55;
+          const distance = Math.max(9.2, 5.6 / this.camera.aspect);
+          targetPos.set(center, 2.3, scorer.z + distance);
+          targetLook.set(center, 3.9, scorer.z);
         } else if (camStyle === 'low_dutch' && scorer) {
           // Heroic low-angle framing scorer with the exploding stands behind!
           const a = (res.elapsedInCel || 0) * 0.42;
@@ -2333,6 +2364,8 @@
     }
 
     togglePause() {
+      const results = document.getElementById('modal-challenge-end');
+      if (results && !results.classList.contains('hidden')) return;
       const ms = this.matchState;
       const pauseModal = document.getElementById('modal-pause');
       if (ms.phase === 'PAUSED') {

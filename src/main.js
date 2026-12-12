@@ -1,4 +1,5 @@
 import { inject, track } from '@vercel/analytics';
+import { setupDuel } from './challenge-duel.js';
 
 import '../js/brand_registry.js';
 import '../js/afa_fixture.js';
@@ -132,7 +133,7 @@ function safeTrack(eventName, props) {
     mobileHintShown = true;
     if (mobileHintText) {
       mobileHintText.innerHTML = isChallenge
-        ? 'Arrastrá el <span class="text-sky-300 font-bold">stick izquierdo</span> para apuntar y mantené <span class="text-rose-400 font-bold">REMATE</span> para pegarle a los blancos.'
+        ? 'Usa el <span class="text-sky-300 font-bold">stick izquierdo</span> para apuntar. Mantén y suelta <span class="text-rose-400 font-bold">REMATE</span> para disparar.'
         : 'Arrastrá el <span class="text-sky-300 font-bold">stick izquierdo</span> para moverte. Tocá <span class="text-sky-400 font-bold">PASE</span> para pasar o mantené <span class="text-rose-400 font-bold">REMATE</span> para patear.';
     }
     mobileHintEl.classList.remove('hidden');
@@ -146,26 +147,21 @@ function safeTrack(eventName, props) {
     launchSelectedMatch();
     showMobileHintOnce(false);
   });
-  document.getElementById('btn-challenge-mode')?.addEventListener('click', () => {
-    safeTrack('challenge_start', { mode: activeChallengeType });
+  const startChallenge = setupDuel(game, (mode) => {
+    activeChallengeType = mode;
+    safeTrack('challenge_start', { mode });
     playerCardEl?.classList.add('hidden', 'sm:block');
-    game.startChallenge(selectedFixture, activeChallengeType);
+    game.startChallenge(selectedFixture, mode);
     showMobileHintOnce(true);
-  });
-  document.getElementById('ch-btn-targets')?.addEventListener('click', () => {
-    activeChallengeType = 'targets';
-    game.startChallenge(selectedFixture, 'targets');
-  });
-  document.getElementById('ch-btn-crossbar')?.addEventListener('click', () => {
-    activeChallengeType = 'crossbar';
-    game.startChallenge(selectedFixture, 'crossbar');
-  });
+  }, safeTrack);
+  document.getElementById('btn-challenge-mode')?.addEventListener('click', () => startChallenge(activeChallengeType));
+  document.getElementById('ch-btn-targets')?.addEventListener('click', () => startChallenge('targets'));
+  document.getElementById('ch-btn-crossbar')?.addEventListener('click', () => startChallenge('crossbar'));
   document.getElementById('ch-btn-exit')?.addEventListener('click', () => {
     hideMobileHint();
     playerCardEl?.classList.remove('hidden', 'sm:block');
     game.returnToLobby();
   });
-  document.getElementById('ch-end-retry')?.addEventListener('click', () => game.startChallenge(selectedFixture, activeChallengeType));
   document.getElementById('ch-end-lobby')?.addEventListener('click', () => {
     hideMobileHint();
     playerCardEl?.classList.remove('hidden', 'sm:block');

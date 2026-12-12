@@ -214,6 +214,43 @@
           break;
         }
 
+        case 'goalDuet': {
+          const beat = state.danceBeat || 0;
+          if (beat < 1) {
+            const dip = Math.sin(beat * Math.PI);
+            p.bodyRotX = 0.32 * dip;
+            p.headRotY = -0.65;
+            p.earLRotZ += 0.5 * dip;
+            p.armLRotX = -1.2;
+            p.armLRotZ = -0.95;
+          } else if (beat < 5) {
+            const kick = Math.sin((beat - 1) * Math.PI);
+            const lift = Math.abs(kick);
+            p.bodyY = 0.25 * lift;
+            p.bodyRotZ = -0.16 * kick;
+            p.bodyRotY = 0.35 * kick;
+            p.headRotZ = 0.32 * kick;
+            p.legLRotX = -1.05 * Math.max(0, kick);
+            p.legRRotX = -1.05 * Math.max(0, -kick);
+            p.armLRotZ = -1.32 + 0.94 * kick;
+            p.armRRotZ = 1.32 + 0.94 * kick;
+            p.scarfLRotX = 0.45 + 0.36 * kick;
+            p.scarfRRotX = 0.45 - 0.36 * kick;
+            p.jawY = -0.26;
+          } else {
+            const jump = Math.sin(Math.min(1, beat - 5) * Math.PI);
+            p.bodyY = 0.52 * jump;
+            p.legLRotZ = -0.65 * jump;
+            p.legRRotZ = 0.65 * jump;
+            p.showSunglasses = beat >= 5.4;
+            p.headRotZ = -0.18;
+            p.armLRotZ = -0.55 - 1.65 * jump;
+            p.armRRotZ = 2.25 + 0.42 * Math.sin(beat * Math.PI * 2);
+            p.earRRotZ -= 0.44 * jump;
+          }
+          break;
+        }
+
         case 'murga': {
           // Bouncy hip sway, alternating drum-beating arm pumps, head bob
           const beat = t * 8.2;

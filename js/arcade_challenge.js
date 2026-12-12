@@ -295,6 +295,7 @@
       this.combo = 1;
       this.shotsTaken = 0;
       this.hits = 0;
+      this._hitTimeLeft = null;
       this._elapsed = 0;
       this._crossbarFlash = 0;
 
@@ -346,6 +347,13 @@
       }
     }
 
+    wolfReaction() {
+      if (!this.active || this._hitTimeLeft == null || this._hitTimeLeft - this.timeLeft >= 1.2) {
+        return 'arquero';
+      }
+      return this.mode === 'crossbar' || this.hits % 3 === 0 ? 'estrella' : 'celebrate';
+    }
+
     checkBallShot(ball, prevBallZ) {
       if (!this.active || this.done || !ball) return null;
 
@@ -368,6 +376,7 @@
         const pointsAwarded = 400 * comboUsed;
         this.score += pointsAwarded;
         this.hits += 1;
+        this._hitTimeLeft = this.timeLeft;
         this.shotsTaken += 1;
         this.combo = Math.min(MAX_COMBO, this.combo + 1);
         this._crossbarFlash = 0.45;
@@ -417,6 +426,7 @@
       const pointsAwarded = matched.points * comboUsed;
       this.score += pointsAwarded;
       this.hits += 1;
+      this._hitTimeLeft = this.timeLeft;
       this.shotsTaken += 1;
       this.combo = Math.min(MAX_COMBO, this.combo + 1);
       matched.hitFlash = 0.45;

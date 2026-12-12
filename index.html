@@ -170,6 +170,9 @@
     .hud-accent-top {
       border-top: 3px solid #1ea7fd;
     }
+    #ch-invite::backdrop { background: rgba(2, 9, 21, 0.82); }
+    #ch-invite, #modal-challenge-end { touch-action: pan-y; overscroll-behavior: contain; }
+    #challenge-hud [aria-pressed="true"] { box-shadow: inset 0 -2px currentColor; }
     .btn-tactile {
       transition: transform 90ms ease, background-color 140ms ease, border-color 140ms ease;
       cursor: pointer;
@@ -636,7 +639,17 @@
   <div id="lobito-event-pill" class="hidden fixed top-[92px] sm:top-14 left-1/2 -translate-x-1/2 z-30 hud-glass rounded-full px-4 py-1.5 text-xs font-bold text-amber-200 border border-amber-400/45 max-w-[92vw] text-center pointer-events-none"></div>
 
   <!-- Desafío del Lobito HUD (60s Arcade Mini-Game) -->
+  <dialog id="ch-invite" aria-labelledby="ch-invite-title" class="hud-glass hud-accent-top m-auto w-[92vw] max-w-sm rounded-2xl p-6 text-center text-white">
+    <div id="ch-invite-wolf" class="flex justify-center" aria-hidden="true"></div>
+    <p class="text-xs font-bold uppercase tracking-widest text-sky-300">Desafío del Lobito · 60 s</p>
+    <h2 id="ch-invite-title" class="font-display text-3xl font-bold mt-2">¿Puedes superar la marca?</h2>
+    <p id="ch-invite-goal" class="font-display text-4xl font-black text-amber-300 mt-1"></p>
+    <p id="ch-invite-help" class="my-4 text-sm text-slate-200"></p>
+    <button id="ch-invite-play" autofocus class="btn-tactile w-full py-3 rounded-xl bg-sky-400 text-slate-950 font-bold">Aceptar el desafío</button>
+    <button id="ch-invite-dismiss" class="btn-tactile mt-2 w-full py-2 text-sm text-slate-200">Ir al menú</button>
+  </dialog>
   <div id="challenge-hud" class="hidden fixed top-[92px] sm:top-14 left-1/2 -translate-x-1/2 z-30 hud-glass hud-accent-top rounded-2xl px-3 sm:px-4 py-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-xl w-[94vw]">
+    <strong id="ch-target" class="hidden text-xs text-sky-200"></strong>
     <div class="flex items-center gap-3 text-xs">
       <div><span class="text-slate-400 font-bold uppercase text-[10px]">Puntos</span> <span id="ch-score" class="font-mono-tech text-base font-extrabold text-amber-300 ml-1">0</span></div>
       <div><span class="text-slate-400 font-bold uppercase text-[10px]">Combo</span> <span id="ch-combo" class="font-mono-tech text-base font-extrabold text-emerald-400 ml-1">x1</span></div>
@@ -651,24 +664,20 @@
   </div>
 
   <!-- Desafío del Lobito End Modal (Strictly family-friendly, zero payment links) -->
-  <div id="modal-challenge-end" role="dialog" aria-modal="true" aria-label="Resultado del Desafío del Lobito" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4">
-    <div class="hud-glass hud-accent-top rounded-2xl p-6 w-full max-w-sm text-center">
-      <p class="text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-1">Desafío del Lobito</p>
-      <h2 class="font-display text-3xl font-black uppercase text-white mb-3">¡Tiempo Cumplido!</h2>
-      <div class="rounded-xl bg-[#0d1626] border border-slate-800 p-4 mb-4 flex justify-around">
-        <div>
-          <div class="text-[10px] font-bold uppercase text-slate-400">Puntaje</div>
-          <div id="ch-end-score" class="font-mono-tech text-3xl font-extrabold text-amber-300">0</div>
-        </div>
-        <div>
-          <div class="text-[10px] font-bold uppercase text-slate-400">Récord</div>
-          <div id="ch-end-best" class="font-mono-tech text-3xl font-extrabold text-sky-300">0</div>
-        </div>
+  <div id="modal-challenge-end" role="dialog" aria-modal="true" aria-labelledby="ch-end-title" class="hidden fixed inset-0 z-50 flex overflow-y-auto justify-center bg-slate-950/80 p-3">
+    <div class="hud-glass hud-accent-top rounded-2xl p-4 w-full max-w-md my-auto text-center">
+      <h2 id="ch-end-title" class="font-display text-3xl font-black uppercase text-white"></h2>
+      <p class="text-xs text-slate-300 mb-3"><span id="ch-end-target"></span>Récord personal: <b id="ch-end-best" class="text-sky-300"></b></p>
+      <img id="ch-card" width="1080" height="600" class="rounded-xl w-full h-auto" alt="">
+      <div class="grid grid-cols-2 gap-2 mt-3 text-sm font-bold">
+        <button id="ch-end-retry" class="btn-tactile py-3 rounded-xl bg-sky-400 text-slate-950">Revancha</button>
+        <a id="ch-whatsapp" target="_blank" rel="noopener noreferrer" class="btn-tactile py-3 rounded-xl bg-emerald-400 text-slate-950">Retar por WhatsApp</a>
+        <button id="ch-copy" class="btn-tactile py-3 rounded-xl bg-slate-800">Copiar enlace</button>
+        <button id="ch-save" class="btn-tactile py-3 rounded-xl bg-slate-800">Guardar tarjeta</button>
       </div>
-      <div class="flex flex-col gap-2">
-        <button id="ch-end-retry" class="btn-tactile py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 font-bold text-slate-950">Jugar de Nuevo</button>
-        <button id="ch-end-lobby" class="btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200">Volver al Lobby</button>
-      </div>
+      <input id="ch-link" class="hidden mt-2 w-full rounded bg-slate-800 p-2 text-sm" aria-label="Enlace para copiar" readonly>
+      <p id="ch-status" role="status" class="text-xs text-sky-200 mt-2"></p>
+      <button id="ch-end-lobby" class="btn-tactile py-2 w-full text-sm font-semibold text-slate-200">Volver al menú</button>
     </div>
   </div>
 
