@@ -7,7 +7,7 @@ S2. "los relatos humanos originales" — no authorized speech recordings in the 
 S3. "las variantes según la espectacularidad del gol" — use actual shot, woodwork and late-score context. No change to match outcomes.
 ## Tasks
 - T1 S1 inline, Git push confirmed at da4489e.
-- T2 S2–S3 inline, single clip commentary selector and recording flow, independent check for asynchronous decode and match callbacks; S3 verified, S2 partial pending authorized recordings.
+- T2 S2–S3 inline, single clip commentary selector and recording flow, independent check for asynchronous decode and match callbacks; 76079d9 (335 authored changes, native assessment unavailable), S3 verified, S2 partial pending authorized recordings.
 ## Log
 L1. "haz push del sprint 3 y después continúa con los relatos humanos originales y las variantes según la espectacularidad del gol"
 L2. origin/codex/goal-audio-rematch updated. No additional push. Engram mirror pending. Human performances require files supplied with permission.
