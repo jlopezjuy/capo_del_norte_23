@@ -116,7 +116,7 @@ const panel = { querySelector: selector => selector === 'a' ? link : share };
 const input = { closest: () => ({ classList: { remove() {} } }) };
 const status = { textContent: 'Record' };
 globalThis.document = {
-  getElementById: id => id === 'set-goal-clips' ? input : status,
+  getElementById: id => id === 'set-goal-clips' ? input : id === 'clip-status' ? status : null,
   createElement: () => canvas,
   querySelectorAll: () => [panel]
 };
@@ -169,3 +169,34 @@ await share.onclick();
 assert.ok(shared.text.includes(game.rematchUrl));
 game.goalClips.reset();
 console.log('Share preserves files when mixed text is unsupported.');
+
+// The renderer and the recorder must use the same confirmed goal context.
+const labels = [];
+context.fillText = text => labels.push(text);
+const replay = createGoalClips(canvas, Recorder, 'video/mp4', () => {});
+replay.enable(true);
+ms.lastTouchTeam = 'home';
+ms.lastTouchPlayerId = 9;
+ms.ball = { x: 1, y: .34, z: -23 };
+ms.phase = 'PLAYING';
+ms.stats.homeShots++;
+replay.markKick(ms, true);
+replay.frame(game, 0);
+replay.markPost();
+ms.phase = 'GOAL_CELEBRATION';
+ms.lastGoalTeam = 'home';
+replay.frame(game, 700);
+replay.frame(game, 1100);
+assert.equal(labels.filter(s => s === '¡PALO Y GOL!').length, 2);
+replay.reset();
+ms.phase = 'PLAYING';
+ms.stats.homeShots++;
+replay.markKick(ms, true);
+ms.ownerPlayerId = 7;
+replay.frame(game, 2000);
+ms.ownerPlayerId = null;
+ms.phase = 'GOAL_CELEBRATION';
+replay.frame(game, 2300);
+assert.ok(labels.includes('¡GOOOL!'), 'a recovered ball invalidates the previous distance');
+replay.reset();
+console.log('Clip title follows the scoring shot only.');

@@ -23,6 +23,7 @@
         onGoal: (team) => this._handleGoal(team),
         onOut: (info) => this._handleOutOfBounds(info),
         onPostHit: () => {
+          this.goalClips?.markPost();
           this.audio.playPostHit();
           this.audio.playCrowdOoh();
           this.crowdFrustrationTimer = 1.6;
@@ -31,6 +32,7 @@
           if (shooter) shooter.frustratedTimer = 1.45;
         },
         onKick: (power, isShot) => {
+          this.goalClips?.markKick(this.matchState, isShot);
           this.audio.playKick(power, isShot);
           if (isShot && power > 0.72) this._triggerMicroShake(0.18);
         }

@@ -727,10 +727,26 @@
       <div class="overflow-y-auto space-y-3 text-xs mb-5">
         <label class="hidden flex items-center justify-between gap-3 bg-[#0d1626] border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
           <span><strong class="text-sky-300">Grabar mis goles · 9:16</strong>
-            <span id="clip-status" class="block mt-1 text-slate-300">Hinchada y relato sintético si el audio está activo. Sin micrófono. Guarda el último gol en pausa o al final.</span>
+            <span id="clip-status" class="block mt-1 text-slate-300">Hinchada y relato según la jugada. Guarda el último gol en pausa o al final. Requiere audio activo para incluir sonido.</span>
           </span>
           <input id="set-goal-clips" type="checkbox" class="w-5 h-5 shrink-0 accent-sky-400" />
         </label>
+        <details id="clip-calls" hidden class="rounded-xl border border-sky-900 bg-sky-950/40 p-3">
+          <summary class="cursor-pointer font-bold text-sky-200">Voces para mis clips</summary>
+          <p class="my-2 text-slate-300">Graba en tu teléfono una frase por jugada. Usa solo voces autorizadas. Se incluyen en el video, no en el enlace.</p>
+          <select aria-label="Tipo de gol" class="w-full h-10 px-2 rounded-lg bg-slate-900 font-semibold"></select>
+          <blockquote class="my-3 text-base leading-tight font-bold text-amber-300"></blockquote>
+          <div class="flex gap-2">
+            <label class="relative flex-1 text-center py-3 rounded-lg bg-sky-400 text-slate-950 font-bold focus-within:ring-2">
+              Cargar audio
+              <input type="file" accept="audio/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+            </label>
+            <button data-preview class="px-3 rounded-lg bg-sky-900 font-semibold disabled:opacity-50">Escuchar</button>
+            <button data-remove class="px-2 text-rose-200 disabled:opacity-50">Quitar</button>
+          </div>
+          <p role="status" class="mt-2 font-semibold text-sky-200"></p>
+          <p class="mt-1 text-slate-300">Hasta 3 s y 2 MB por voz. Solo para esta sesión. Si falta una toma se usa la voz base o el relato sintético.</p>
+        </details>
         <div>
           <label class="block font-bold uppercase text-slate-400 mb-1">Controles de Teclado</label>
           <select id="set-controls" class="w-full h-9 bg-[#0d1626] border border-slate-700 rounded-lg px-3 font-semibold text-white">

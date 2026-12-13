@@ -60,17 +60,21 @@ export function addStadiumSound(audio, stream) {
     return;
   }
   return {
-    call() {
+    call(recording, pace = 1) {
       if (!audio.enabled || !audio.volumes.sfx) return;
       try {
-        const data = goalCall();
-        const buffer = ctx.createBuffer(1, data.length, rate);
-        buffer.getChannelData(0).set(data);
+        let buffer = recording;
+        if (!buffer) {
+          const data = goalCall();
+          buffer = ctx.createBuffer(1, data.length, rate);
+          buffer.getChannelData(0).set(data);
+        }
         volume = ctx.createGain();
         volume.gain.value = audio.volumes.sfx;
         volume.connect(output);
         voice = ctx.createBufferSource();
         voice.buffer = buffer;
+        if (!recording && pace !== 1) voice.playbackRate.value = pace;
         voice.connect(volume);
         voice.start();
       } catch { /* Keep the crowd track if synthesis is unavailable. */ }
