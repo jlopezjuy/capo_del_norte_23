@@ -8,7 +8,7 @@ S2. "No bloquear el juego." "No modifiques el motor físico, fixture AFA ni lóg
 S3. "No declares completada una mejora sin probarla." "No fabriques capturas de supuestas funcionalidades." Check actual recording and playback; distinguish controlled tests from ordinary matches.
 
 ## Tasks
-- T1 S1–S3 · inline, single recorder integration, independent async verification (item 4) · verified, local work unit "feat(clips): save vertical home goal highlights".
+- T1 S1–S3 · inline, single recorder integration, independent async verification (item 4) · verified, f07e799 (372 authored changes, native assessment unavailable).
 
 ## Log
 L1. "haz commit y push y después continúa"
