@@ -49,7 +49,6 @@
       this.showPerfHud = false;
       this.isTraining = false;
       this.challengeModeActive = false;
-      this._challengeBallPrevZ = 0;
       this._challengeResetTimer = 0;
       this._lastMascotEventId = null;
       this._mascotEventsSeen = 0;
@@ -593,6 +592,14 @@
       }
       const hud = document.getElementById('challenge-hud');
       if (hud) hud.classList.remove('hidden');
+      document.getElementById('match-hud')?.classList.add('is-challenge');
+      const hint = document.getElementById('ch-shot-hint');
+      const bar = challengeType === 'crossbar';
+      const touch = document.getElementById('touch-controls');
+      const key = touch && !touch.classList.contains('hidden')
+        ? 'Remate' : this.input.controlScheme === 'pes' ? 'D' : 'L/F';
+      if (hint) hint.textContent = bar ? `${key} · Suelta en verde` : `${key} · Más carga, más altura`;
+      document.getElementById('ch-meter-zone')?.classList.toggle('hidden', !bar);
       const endModal = document.getElementById('modal-challenge-end');
       if (endModal) endModal.classList.add('hidden');
       this._setCommentary(
@@ -606,14 +613,15 @@
       const striker = this.matchState.players[this.matchState.activeHomeIndex];
       if (striker) {
         striker.x = (Math.random() - 0.5) * 6.0;
-        striker.z = -18.5;
+        striker.z = -37.5;
         striker.vx = 0;
         striker.vz = 0;
         striker.rotY = Math.PI;
         this.matchState.ownerPlayerId = striker.id;
         this.matchState.possessionTeam = 'home';
         this.matchState.ball = { x: striker.x, y: 0.34, z: striker.z - 0.72, vx: 0, vy: 0, vz: 0, spinY: 0 };
-        this._challengeBallPrevZ = this.matchState.ball.z;
+        this.input.shootCharge = 0;
+        this.input.isChargingShoot = false;
       }
       const awayGK = this.matchState.players.find((p) => p.team === 'away' && p.role === 'GK');
       if (awayGK) {
@@ -625,6 +633,7 @@
 
     stopChallenge() {
       this.challengeModeActive = false;
+      document.getElementById('match-hud')?.classList.remove('is-challenge');
       if (this.arcadeChallenge) this.arcadeChallenge.stop();
       const hud = document.getElementById('challenge-hud');
       if (hud) hud.classList.add('hidden');
@@ -659,6 +668,8 @@
     }
 
     _setupKickoff(team) {
+      // A lobby or halftime performance must end before the teams line up.
+      this.mascotDirector?.cancel();
       this.matchState.phase = 'KICKOFF';
       this.matchState.kickoffTeam = team;
       this.matchState.kickoffTimer = 0.55;
@@ -695,17 +706,8 @@
 
     _handleGoal(scoringTeam) {
       if (this.matchState.phase !== 'PLAYING') return;
-      if (this.challengeModeActive) {
-        // In Desafío del Lobito, goals count as hits & quickly reset for next shot without 4s celebration!
-        if (this.arcadeChallenge) {
-          const hit = this.arcadeChallenge.checkBallShot(this.matchState.ball, this._challengeBallPrevZ);
-          if (hit) {
-            this._setCommentary(`🎯 ¡${hit.label}! +${hit.pointsAwarded} pts (Combo x${hit.combo})`);
-          }
-        }
-        this._challengeResetTimer = 0.75;
-        return;
-      }
+      // The arcade round settles each shot once, after the physics step.
+      if (this.challengeModeActive) return;
       this.matchState.phase = 'GOAL_CELEBRATION';
       this.matchState.lastGoalTeam = scoringTeam;
       this.matchState.ownerPlayerId = null;
@@ -805,7 +807,7 @@
     }
 
     _handleOutOfBounds(info) {
-      if (this.matchState.phase !== 'PLAYING') return;
+      if (this.matchState.phase !== 'PLAYING' || this.challengeModeActive) return;
       const lastTeam = this.matchState.lastTouchTeam || 'home';
       const restartTeam = lastTeam === 'home' ? 'away' : 'home';
 
@@ -1004,26 +1006,7 @@
 
       // Challenge mode fast-shot loop
       if (this.challengeModeActive && this.arcadeChallenge) {
-        this._challengeBallPrevZ = ms.ball.z;
-        this._stepHumanPlayer(dt);
-        // Only update away GK in challenge mode
-        const awayGK = ms.players.find((p) => p.team === 'away' && p.role === 'GK');
-        if (awayGK) this.ai._updateGoalkeeper(ms, awayGK, dt, this.ai.getTuning('amateur'));
-        this.physics.stepBall(ms, dt);
-        if (this.arcadeChallenge.active) {
-          const hit = this.arcadeChallenge.checkBallShot(ms.ball, this._challengeBallPrevZ);
-          if (hit) {
-            this._setCommentary(`🎯 ¡${hit.label}! +${hit.pointsAwarded} pts (Combo x${hit.combo})`);
-            if (this._challengeResetTimer <= 0) this._challengeResetTimer = 0.7;
-          } else if (ms.ownerPlayerId === null && (ms.ball.z < -53.2 || Math.abs(ms.ball.x) > 35)) {
-            this.arcadeChallenge.onMiss();
-            if (this._challengeResetTimer <= 0) this._challengeResetTimer = 0.7;
-          }
-          if (this._challengeResetTimer > 0) {
-            this._challengeResetTimer -= dt;
-            if (this._challengeResetTimer <= 0) this._resetChallengeShot();
-          }
-        }
+        this._stepChallenge(dt);
         return;
       }
 
@@ -1058,6 +1041,43 @@
         }))
       });
       if (this.replayBuffer.length > 150) this.replayBuffer.shift();
+    }
+
+    _stepChallenge(dt) {
+      const ms = this.matchState;
+      const ready = ms.ownerPlayerId !== null;
+      const charge = this.input.shootCharge;
+      const frame = this.input.sample(dt, 'pro', ready);
+      if (this._challengeResetTimer > 0) {
+        // Let the ball finish its flight without scoring the same shot again.
+        this.physics.stepBall(ms, dt);
+        this._challengeResetTimer = Math.max(0, this._challengeResetTimer - dt);
+        if (!this._challengeResetTimer) this._resetChallengeShot();
+        return;
+      }
+
+      // A fixed shooting spot: aim horizontally and use the full charge range for height.
+      const striker = ms.players[ms.activeHomeIndex];
+      const ball = ms.ball;
+      if (ready) {
+        const dx = frame.moveX * 2.8 - ball.x;
+        const distance = 52.5 + ball.z;
+        striker.rotY = Math.atan2(dx, -distance);
+        if (!frame.shootTriggered) return;
+        const speed = 30;
+        this.physics.kickBall(ms, striker, dx * speed / distance, 5 + 6 * charge, -speed, true);
+        this.playerMeshes[ms.activeHomeIndex].kickTimer = 0.34;
+        ms.stats.homeShots++;
+      }
+
+      const keeper = ms.players.find(p => p.team === 'away' && p.role === 'GK');
+      if (keeper) this.ai._updateGoalkeeper(ms, keeper, dt, this.ai.getTuning('amateur'));
+      const prevZ = ball.z;
+      this.physics.stepBall(ms, dt);
+      const result = this.arcadeChallenge.resolveShot(ball, prevZ);
+      if (!result) return;
+      this._challengeResetTimer = 0.7;
+      if (result.hit) this._setCommentary(`¡${result.label}! +${result.pointsAwarded} pts`);
     }
 
     _stepCelebrationChoreography(dt) {
@@ -1803,8 +1823,8 @@
         const dxM = targetX - curPos.x;
         const dzM = targetZ - curPos.z;
         const distM = Math.hypot(dxM, dzM);
-        const cut = isHomeGoal || this.challengeModeActive || ms.phase === 'LOBBY' || ms.phase === 'KICKOFF';
-        if (duet || wasDancing || (distM > 14.0 && cut)) {
+        const cut = ms.phase === 'KICKOFF' || (distM > 14.0 && (isHomeGoal || ms.phase === 'LOBBY'));
+        if (this.challengeModeActive || duet || wasDancing || cut) {
           this.mascotController.moveTo(targetX, targetZ, targetRot);
           curPos.x = targetX;
           curPos.z = targetZ;
@@ -1823,12 +1843,14 @@
       }
 
       // Challenge HUD update
-      if (this.challengeModeActive && this.arcadeChallenge) {
+      if (this.challengeModeActive && this.arcadeChallenge && ms.phase === 'PLAYING') {
         const ch = this.arcadeChallenge.update(dt, elapsed);
         const cScore = document.getElementById('ch-score');
         const cCombo = document.getElementById('ch-combo');
         const cTime = document.getElementById('ch-time');
         const cBest = document.getElementById('ch-best');
+        const meter = document.getElementById('ch-meter-fill');
+        if (meter) meter.style.transform = `translateX(${this.input.shootCharge * 100}%)`;
         if (cScore) cScore.textContent = String(ch.score);
         if (cCombo) cCombo.textContent = `x${ch.combo}`;
         if (cTime) cTime.textContent = `${Math.ceil(ch.timeLeft)}s`;

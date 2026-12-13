@@ -236,6 +236,10 @@ ctx.document = { getElementById: () => null };
 ctx.navigator = { getGamepads: () => [] };
 ctx.addEventListener = () => {};
 ctx.AudioEngine = class {
+  playKick() {}
+  playPostHit() {}
+  playCrowdOoh() {}
+  playCrowdChantPulse() {}
   setEnabled() {}
   playWhistle() {}
   playGoalRoar() {}
@@ -264,10 +268,17 @@ for (const skip of [true, false]) {
   game.celebrationDirector = new ctx.GoalCelebrationDirector(scene);
   game.mascotDirector = new ctx.MascotEventDirector();
   game.mascotController = new ctx.MascotController(wolf);
+  game.mascotDirector.triggerEvent('murguero', { phase: 'LOBBY' });
+  wolf.position.set(0, 0, -8);
   game.startMatch(ctx.AFA_DATA.getWeeklyMatch());
   const dt = 1 / 60;
+  game._syncVisuals(dt, 0);
+  assert.ok(wolf.position.x < -35, 'lobby mascot leaves the pitch before kickoff');
+  assert.equal(game.mascotDirector.active, null);
   for (let i = 0; i < 40 && ms.phase === 'KICKOFF'; i++) game._stepSimulation(dt);
   assert.equal(ms.phase, 'PLAYING');
+  game._syncVisuals(dt, 1);
+  assert.ok(wolf.position.x < -35);
   const striker = ms.players[ms.activeHomeIndex];
   striker.z = -41;
   striker.x = 0;
@@ -336,6 +347,50 @@ for (const skip of [true, false]) {
   assert.ok(modal.classList.contains('hidden'));
   assert.equal(game.arcadeChallenge.timeLeft, 60);
   assert.equal(game.arcadeChallenge.score, 0);
+  const shoot = (frames, x = 0) => {
+    const count = game.arcadeChallenge.shotsTaken;
+    game.input.setTouchStick(x, 0);
+    game.input.setTouchButton('shoot', true);
+    for (let i = 0; i < frames; i++) game._stepSimulation(dt);
+    game.input.setTouchButton('shoot', false);
+    game._stepSimulation(dt);
+    assert.equal(ms.ownerPlayerId, null);
+    for (let i = 0; i < 150; i++) game._stepSimulation(dt);
+    assert.equal(ms.ownerPlayerId, ms.players[ms.activeHomeIndex].id, 'next shot is ready');
+    assert.equal(ms.phase, 'PLAYING');
+    assert.equal(game.arcadeChallenge.shotsTaken, count + 1);
+    assert.deepEqual([ms.scoreHome, ms.scoreAway], [0, 0]);
+  };
+  shoot(14);
+  assert.equal(game.arcadeChallenge.score, 0);
+  shoot(32);
+  shoot(34);
+  assert.equal(game.arcadeChallenge.score, 1200);
+  assert.equal(game.arcadeChallenge.hits, 2);
+  shoot(43);
+  assert.equal(game.arcadeChallenge.combo, 1);
+  game.startChallenge(ctx.AFA_DATA.getWeeklyMatch(), 'targets');
+  shoot(24, 1);
+  shoot(6, -1);
+  assert.equal(game.arcadeChallenge.score, 700);
+  // Sweep short taps through full power in both modes.
+  for (const mode of ['targets', 'crossbar']) {
+    game.startChallenge(ctx.AFA_DATA.getWeeklyMatch(), mode);
+    for (let frames = 1; frames <= 48; frames++) shoot(frames, (frames % 3) - 1);
+    assert.equal(game.arcadeChallenge.shotsTaken, 48);
+  }
+  const beforePause = JSON.stringify(ms.ball);
+  const beforeTime = game.arcadeChallenge.timeLeft;
+  game.togglePause();
+  for (let i = 0; i < 120; i++) {
+    game._stepSimulation(dt);
+    game._syncVisuals(dt, i * dt);
+  }
+  assert.equal(JSON.stringify(ms.ball), beforePause);
+  assert.equal(game.arcadeChallenge.timeLeft, beforeTime);
+  game.togglePause();
+  game._syncVisuals(dt, 3);
+  assert.ok(game.arcadeChallenge.timeLeft < beforeTime);
   ctx.document.getElementById = () => null;
 }
 console.log('FUN_SYSTEMS_TEST_PASS: mascot, challenges, medals, celebrations and goal handoff.');

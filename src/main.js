@@ -127,14 +127,12 @@ function safeTrack(eventName, props) {
     mobileHintEl?.classList.add('hidden');
   };
 
-  const showMobileHintOnce = (isChallenge) => {
+  const showMobileHintOnce = () => {
     if (mobileHintShown || !mobileHintEl) return;
     if (touchControls && touchControls.classList.contains('hidden')) return;
     mobileHintShown = true;
     if (mobileHintText) {
-      mobileHintText.innerHTML = isChallenge
-        ? 'Usa el <span class="text-sky-300 font-bold">stick izquierdo</span> para apuntar. Mantén y suelta <span class="text-rose-400 font-bold">REMATE</span> para disparar.'
-        : 'Arrastrá el <span class="text-sky-300 font-bold">stick izquierdo</span> para moverte. Tocá <span class="text-sky-400 font-bold">PASE</span> para pasar o mantené <span class="text-rose-400 font-bold">REMATE</span> para patear.';
+      mobileHintText.innerHTML = 'Arrastrá el <span class="text-sky-300 font-bold">stick izquierdo</span> para moverte. Tocá <span class="text-sky-400 font-bold">PASE</span> para pasar o mantené <span class="text-rose-400 font-bold">REMATE</span> para patear.';
     }
     mobileHintEl.classList.remove('hidden');
     window.setTimeout(hideMobileHint, 8000);
@@ -145,14 +143,14 @@ function safeTrack(eventName, props) {
   document.getElementById('btn-play-match').addEventListener('click', () => {
     playerCardEl?.classList.remove('hidden', 'sm:block');
     launchSelectedMatch();
-    showMobileHintOnce(false);
+    showMobileHintOnce();
   });
   const startChallenge = setupDuel(game, (mode) => {
     activeChallengeType = mode;
     safeTrack('challenge_start', { mode });
     playerCardEl?.classList.add('hidden', 'sm:block');
     game.startChallenge(selectedFixture, mode);
-    showMobileHintOnce(true);
+    hideMobileHint();
   }, safeTrack);
   document.getElementById('btn-challenge-mode')?.addEventListener('click', () => startChallenge(activeChallengeType));
   document.getElementById('ch-btn-targets')?.addEventListener('click', () => startChallenge('targets'));

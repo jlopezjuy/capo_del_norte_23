@@ -11,7 +11,8 @@
   const BEST_STORAGE_KEY = 'pasion_challenge_best_v1';
   const MEDALS_STORAGE_KEY = 'pasion_medals_v1';
   const NORTH_GOAL_Z = -52.5;
-  const SHOT_LINE_Z = -52.1;
+  // Front face of the bar: the ball can bounce here before its center crosses the line.
+  const SHOT_LINE_Z = NORTH_GOAL_Z + 0.34 + 0.08;
   const GOAL_HALF_W = 3.66;
   const CROSSBAR_Y = 2.44;
   const ROUND_DURATION = 60;
@@ -354,10 +355,19 @@
       return this.mode === 'crossbar' || this.hits % 3 === 0 ? 'estrella' : 'celebrate';
     }
 
+    resolveShot(ball, prevBallZ) {
+      if (!this.active || this.done) return null;
+      if (ball.z > SHOT_LINE_Z && ball.vz < 0) return null;
+      const hit = this.checkBallShot(ball, prevBallZ);
+      if (hit) return hit;
+      this.onMiss();
+      return { hit: false };
+    }
+
     checkBallShot(ball, prevBallZ) {
       if (!this.active || this.done || !ball) return null;
 
-      // Require ball to cross the North goal shot plane (z <= -52.1)
+      // Require the ball to reach the north goal shot plane.
       const crossedPlane =
         prevBallZ === undefined || prevBallZ === null
           ? ball.z <= SHOT_LINE_Z && ball.z >= NORTH_GOAL_Z - 2.2

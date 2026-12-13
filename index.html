@@ -173,6 +173,19 @@
     #ch-invite::backdrop { background: rgba(2, 9, 21, 0.82); }
     #ch-invite, #modal-challenge-end { touch-action: pan-y; overscroll-behavior: contain; }
     #challenge-hud [aria-pressed="true"] { box-shadow: inset 0 -2px currentColor; }
+    #match-hud.is-challenge :is(.match-only, #hud-player-card, #hud-controls-card, #btn-hud-help),
+    #match-hud.is-challenge [data-touch-btn]:not([data-touch-btn="shoot"]),
+    #match-hud.is-challenge ~ #modal-pause #btn-restart-match { display: none; }
+    #match-hud.is-challenge #touch-btn-shoot { grid-column: 3; width: 76px; height: 76px; }
+    #match-hud.is-challenge .aim-label { display: inline; }
+    .aim-label { display: none; }
+    #ch-meter { width: min(33vw, 10rem); }
+    #ch-meter-zone { left: 68%; width: 22%; }
+    #ch-score { display: inline-block; min-width: 5ch; text-align: right; }
+    @media (max-height: 480px) {
+      #challenge-hud { top: 6px; left: 8px; transform: none; width: min(64vw, 30rem); gap: 4px; }
+      #match-hud.is-challenge #btn-hud-cam { display: none; }
+    }
     .btn-tactile {
       transition: transform 90ms ease, background-color 140ms ease, border-color 140ms ease;
       cursor: pointer;
@@ -417,7 +430,7 @@
       <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
         <div class="flex items-center gap-2 min-w-0 pointer-events-auto">
           <!-- Scorebug -->
-          <div class="hud-glass rounded-xl px-2.5 py-1 flex items-center gap-2 sm:gap-2.5">
+          <div class="match-only hud-glass rounded-xl px-2.5 py-1 flex items-center gap-2 sm:gap-2.5">
             <div class="flex items-center gap-1.5">
               <span id="hud-home-badge" class="inline-flex items-center"></span>
               <span class="font-display text-base sm:text-lg font-black text-white">SSC</span>
@@ -541,7 +554,7 @@
           <span class="absolute right-1.5 text-[9px] text-sky-300/70 font-bold pointer-events-none">►</span>
           <div id="touch-stick-knob" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sky-400 shadow-lg pointer-events-none"></div>
         </div>
-        <span class="text-[9px] font-bold uppercase tracking-wider text-sky-200/85 bg-slate-950/65 px-2 py-0.5 rounded-full">Mover</span>
+        <span class="text-[9px] font-bold uppercase tracking-wider text-sky-200/85 bg-slate-950/65 px-2 py-0.5 rounded-full"><span class="match-only">Mover</span><span class="aim-label">Apuntar</span></span>
       </div>
       <div class="grid grid-cols-3 gap-1.5 sm:gap-2 items-end pointer-events-auto" style="touch-action: none;">
         <button data-touch-btn="dribble" class="w-11 h-11 sm:w-13 sm:h-13 rounded-full hud-glass text-[9px] font-bold text-emerald-300" style="touch-action: none;">REGATE</button>
@@ -648,8 +661,8 @@
     <button id="ch-invite-play" autofocus class="btn-tactile w-full py-3 rounded-xl bg-sky-400 text-slate-950 font-bold">Aceptar el desafío</button>
     <button id="ch-invite-dismiss" class="btn-tactile mt-2 w-full py-2 text-sm text-slate-200">Ir al menú</button>
   </dialog>
-  <div id="challenge-hud" class="hidden fixed top-[92px] sm:top-14 left-1/2 -translate-x-1/2 z-30 hud-glass hud-accent-top rounded-2xl px-3 sm:px-4 py-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-xl w-[94vw]">
-    <strong id="ch-target" class="hidden text-xs text-sky-200"></strong>
+  <div id="challenge-hud" class="hidden fixed top-12 left-1/2 -translate-x-1/2 z-30 hud-glass hud-accent-top rounded-2xl px-3 sm:px-4 py-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-xl w-[94vw]">
+    <strong id="ch-target" class="hidden text-xs text-sky-200 text-center w-full"></strong>
     <div class="flex items-center gap-3 text-xs">
       <div><span class="text-slate-400 font-bold uppercase text-[10px]">Puntos</span> <span id="ch-score" class="font-mono-tech text-base font-extrabold text-amber-300 ml-1">0</span></div>
       <div><span class="text-slate-400 font-bold uppercase text-[10px]">Combo</span> <span id="ch-combo" class="font-mono-tech text-base font-extrabold text-emerald-400 ml-1">x1</span></div>
@@ -660,6 +673,15 @@
       <button id="ch-btn-targets" class="btn-tactile px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[11px] font-bold text-sky-200">Blancos</button>
       <button id="ch-btn-crossbar" class="btn-tactile px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[11px] font-bold text-amber-200">Travesaño</button>
       <button id="ch-btn-exit" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200">Salir</button>
+    </div>
+    <div class="w-full flex items-center justify-center gap-3">
+      <span id="ch-shot-hint" class="text-xs font-bold text-sky-200"></span>
+      <div id="ch-meter" class="relative h-2.5 bg-slate-600 rounded-full" aria-hidden="true">
+        <span id="ch-meter-zone" class="absolute inset-y-0 rounded-sm bg-emerald-400"></span>
+        <div id="ch-meter-fill" class="absolute inset-0">
+          <span class="absolute -left-0.5 -top-1 w-1 h-[18px] rounded bg-white"></span>
+        </div>
+      </div>
     </div>
   </div>
 
