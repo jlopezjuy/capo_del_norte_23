@@ -443,6 +443,7 @@
     }
 
     startMatch(fixture, options = {}) {
+      this.goalClips?.reset();
       this.currentFixture = fixture;
       this.matchState.reset({
         phase: 'KICKOFF',
@@ -1711,6 +1712,7 @@
         this._updateCamera(rawDt, elapsed);
         this._updateHUD();
         this.renderer.render(this.scene, this.camera);
+        this.goalClips?.frame(this, now);
       };
       requestAnimationFrame(tick);
     }
@@ -2401,6 +2403,7 @@
     }
 
     returnToLobby() {
+      this.goalClips?.reset();
       this.stopChallenge();
       if (this.mascotDirector) this.mascotDirector.cancel();
       const pill = document.getElementById('lobito-event-pill');

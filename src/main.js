@@ -1,5 +1,6 @@
 import { inject, track } from '@vercel/analytics';
 import { setupDuel } from './challenge-duel.js';
+import { setupGoalClips } from './goal-clips.js';
 
 import '../js/brand_registry.js';
 import '../js/afa_fixture.js';
@@ -31,6 +32,7 @@ function safeTrack(eventName, props) {
   const game = new window.GameEngine();
   window.game = game;
   game.init('canvas-container');
+  setupGoalClips(game);
 
   const weeklyMatch = window.AFA_DATA.getWeeklyMatch(new Date());
   let selectedFixture = weeklyMatch;

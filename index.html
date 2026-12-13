@@ -172,6 +172,7 @@
     }
     #ch-invite::backdrop { background: rgba(2, 9, 21, 0.82); }
     #ch-invite, #modal-challenge-end { touch-action: pan-y; overscroll-behavior: contain; }
+    :is(#modal-settings, #modal-stats, #modal-pause) .overflow-y-auto { touch-action: pan-y; overscroll-behavior: contain; }
     #challenge-hud [aria-pressed="true"] { box-shadow: inset 0 -2px currentColor; }
     #match-hud.is-challenge :is(.match-only, #hud-player-card, #hud-controls-card, #btn-hud-help),
     #match-hud.is-challenge [data-touch-btn]:not([data-touch-btn="shoot"]),
@@ -721,9 +722,15 @@
   <!-- SETTINGS MODAL                                                          -->
   <!-- ======================================================================= -->
   <div id="modal-settings" role="dialog" aria-modal="true" aria-label="Configuración" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4">
-    <div class="hud-glass hud-accent-top rounded-2xl p-6 w-full max-w-md">
+    <div class="max-h-full flex flex-col hud-glass hud-accent-top rounded-2xl p-6 w-full max-w-md">
       <h2 class="font-display text-3xl font-black uppercase text-white mb-4">Configuración</h2>
-      <div class="space-y-3 text-xs mb-5">
+      <div class="overflow-y-auto space-y-3 text-xs mb-5">
+        <label class="hidden flex items-center justify-between gap-3 bg-[#0d1626] border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+          <span><strong class="text-sky-300">Grabar mis goles · 9:16</strong>
+            <span id="clip-status" class="block mt-1 text-slate-300">Solo el juego, sin audio. Guarda el último gol en pausa o en el resultado antes de salir.</span>
+          </span>
+          <input id="set-goal-clips" type="checkbox" class="w-5 h-5 shrink-0 accent-sky-400" />
+        </label>
         <div>
           <label class="block font-bold uppercase text-slate-400 mb-1">Controles de Teclado</label>
           <select id="set-controls" class="w-full h-9 bg-[#0d1626] border border-slate-700 rounded-lg px-3 font-semibold text-white">
@@ -782,10 +789,16 @@
   <!-- PAUSE MODAL                                                             -->
   <!-- ======================================================================= -->
   <div id="modal-pause" role="dialog" aria-modal="true" aria-label="Partido en Pausa" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4">
-    <div class="hud-glass hud-accent-top rounded-2xl p-6 w-full max-w-sm text-center">
+    <div class="max-h-full overflow-y-auto hud-glass hud-accent-top rounded-2xl p-6 w-full max-w-sm text-center">
       <h2 class="font-display text-3xl font-black uppercase text-white mb-4">Partido en Pausa</h2>
       <div class="flex flex-col gap-2.5">
         <button id="btn-resume-match" class="btn-tactile py-3 rounded-xl bg-sky-500 hover:bg-sky-400 font-bold text-slate-950">Reanudar Partido</button>
+        <div data-goal-clip hidden>
+          <div class="flex gap-2 text-sm font-bold">
+            <a class="flex-1 py-3 rounded-xl bg-amber-300 text-slate-950 text-center">Guardar gol · 9:16</a>
+            <button class="flex-1 py-3 rounded-xl bg-sky-900 text-sky-100">Compartir gol</button>
+          </div>
+        </div>
         <button id="btn-pause-settings" class="btn-tactile py-2.5 rounded-xl bg-[#142034] hover:bg-[#1b2a44] border border-slate-700 font-semibold text-sky-200">Ajustes y Audio</button>
         <button id="btn-restart-match" class="btn-tactile py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200">Reiniciar Partido</button>
         <button id="btn-back-lobby" class="btn-tactile py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 font-semibold text-rose-200">Volver al Lobby</button>
@@ -797,7 +810,7 @@
   <!-- HALFTIME / FULLTIME STATS MODAL                                         -->
   <!-- ======================================================================= -->
   <div id="modal-stats" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4">
-    <div class="hud-glass hud-accent-top rounded-2xl p-6 w-full max-w-md">
+    <div class="max-h-full overflow-y-auto hud-glass hud-accent-top rounded-2xl p-6 w-full max-w-md">
       <p class="text-center text-xs font-bold uppercase tracking-widest text-sky-400 mb-1">Estadio de los Cerros</p>
       <h2 id="stats-title" class="font-display text-3xl font-black uppercase text-white text-center">FINAL DEL PARTIDO</h2>
       <div class="flex items-center justify-center gap-3 my-3">
@@ -825,6 +838,12 @@
       </div>
 
       <div class="flex flex-col gap-2.5">
+        <div data-goal-clip hidden>
+          <div class="flex gap-2 text-sm font-bold">
+            <a class="flex-1 py-3 rounded-xl bg-amber-300 text-slate-950 text-center">Guardar gol · 9:16</a>
+            <button class="flex-1 py-3 rounded-xl bg-sky-900 text-sky-100">Compartir gol</button>
+          </div>
+        </div>
         <button id="btn-start-second-half" class="hidden btn-tactile py-3 rounded-xl bg-sky-500 hover:bg-sky-400 font-bold text-slate-950">Jugar Segundo Tiempo</button>
         <button id="btn-start-penalties" class="hidden btn-tactile py-3 rounded-xl bg-amber-500 hover:bg-amber-400 font-bold text-slate-950">Definir por Penales</button>
         <button id="btn-rematch" class="hidden btn-tactile py-3 rounded-xl bg-sky-500 hover:bg-sky-400 font-bold text-slate-950">Revancha</button>
