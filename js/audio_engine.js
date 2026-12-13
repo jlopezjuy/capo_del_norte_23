@@ -156,7 +156,10 @@
 
           source.connect(this.crowdFilter);
           this.crowdFilter.connect(this.crowdGain);
-          this.crowdGain.connect(this.ctx.destination);
+          // Unity gain: clips can tap pitch sounds without the separate music track.
+          this.stadiumBus = this.ctx.createGain();
+          this.stadiumBus.connect(this.ctx.destination);
+          this.crowdGain.connect(this.stadiumBus);
           source.start(0);
         }
         if (this.ctx.state === 'suspended') {
@@ -257,7 +260,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.stadiumBus);
         osc.start(now);
         osc.stop(now + 0.24);
 
@@ -274,7 +277,7 @@
 
           noise.connect(lp);
           lp.connect(nGain);
-          nGain.connect(this.ctx.destination);
+          nGain.connect(this.stadiumBus);
           noise.start(now);
           noise.stop(now + 0.085);
         }
@@ -368,7 +371,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.stadiumBus);
         osc.start(now);
         osc.stop(now + 0.14);
 
@@ -388,7 +391,7 @@
 
           noise.connect(bp);
           bp.connect(nGain);
-          nGain.connect(this.ctx.destination);
+          nGain.connect(this.stadiumBus);
           noise.start(now);
           noise.stop(now + 0.055);
         }
@@ -406,7 +409,7 @@
           subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
 
           sub.connect(subGain);
-          subGain.connect(this.ctx.destination);
+          subGain.connect(this.stadiumBus);
           sub.start(now);
           sub.stop(now + 0.22);
         }
@@ -440,7 +443,7 @@
 
         noise.connect(bp);
         bp.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.stadiumBus);
         noise.start(now);
         noise.stop(now + 0.30);
 
@@ -459,7 +462,7 @@
 
         ripple.connect(hp);
         hp.connect(rGain);
-        rGain.connect(this.ctx.destination);
+        rGain.connect(this.stadiumBus);
         ripple.start(now + 0.055);
         ripple.stop(now + 0.28);
       } catch (_) {}
@@ -601,7 +604,7 @@
       gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.22);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.stadiumBus);
       osc.start(startTime);
       osc.stop(startTime + 0.24);
 
@@ -618,7 +621,7 @@
 
         noise.connect(lp);
         lp.connect(nGain);
-        nGain.connect(this.ctx.destination);
+        nGain.connect(this.stadiumBus);
         noise.start(startTime);
         noise.stop(startTime + 0.07);
       }
@@ -644,7 +647,7 @@
 
         noise.connect(hp);
         hp.connect(nGain);
-        nGain.connect(this.ctx.destination);
+        nGain.connect(this.stadiumBus);
         noise.start(startTime);
         noise.stop(startTime + decay + 0.015);
       }
@@ -661,7 +664,7 @@
         sGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.05);
 
         shell.connect(sGain);
-        sGain.connect(this.ctx.destination);
+        sGain.connect(this.stadiumBus);
         shell.start(startTime);
         shell.stop(startTime + 0.06);
       }
@@ -1127,7 +1130,7 @@
 
           cheer.connect(bp);
           bp.connect(cGain);
-          cGain.connect(this.ctx.destination);
+          cGain.connect(this.stadiumBus);
           cheer.start(now);
           cheer.stop(now + 2.5);
         }

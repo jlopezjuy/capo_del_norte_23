@@ -1,6 +1,7 @@
 import { inject, track } from '@vercel/analytics';
 import { setupDuel } from './challenge-duel.js';
 import { setupGoalClips } from './goal-clips.js';
+import { setupRematch } from './rematch.js';
 
 import '../js/brand_registry.js';
 import '../js/afa_fixture.js';
@@ -87,6 +88,7 @@ function safeTrack(eventName, props) {
   });
 
   function launchSelectedMatch() {
+    setRematch(true);
     const rawDiff = document.getElementById('sel-difficulty').value;
     const isEasy = rawDiff === 'easy';
     const diff = isEasy ? 'amateur' : rawDiff;
@@ -147,7 +149,9 @@ function safeTrack(eventName, props) {
     launchSelectedMatch();
     showMobileHintOnce();
   });
+  const setRematch = setupRematch(game);
   const startChallenge = setupDuel(game, (mode) => {
+    setRematch(false);
     activeChallengeType = mode;
     safeTrack('challenge_start', { mode });
     playerCardEl?.classList.add('hidden', 'sm:block');
@@ -175,6 +179,7 @@ function safeTrack(eventName, props) {
     document.getElementById('modal-medals')?.classList.add('hidden');
   });
   document.getElementById('btn-training-mode').addEventListener('click', () => {
+    setRematch(false);
     safeTrack('training_start');
     game.startTraining(selectedFixture);
   });

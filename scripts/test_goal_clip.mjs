@@ -148,3 +148,24 @@ assert.equal(link.href, undefined);
 assert.equal(link.download, undefined);
 await assert.rejects(fetch(url));
 console.log('Goal clip download fallback and URL revocation passed.');
+
+let shared;
+navigator.share = async payload => { shared = payload; };
+navigator.canShare = payload => {
+  if (payload.text) throw new Error('Files only');
+  return true;
+};
+game.rematchUrl = 'https://example.org/#revancha=fecha-puna.easy.120.night.9';
+ms.phase = 'GOAL_CELEBRATION';
+game.goalClips.frame(game, 2000);
+ms.phase = 'KICKOFF';
+game.goalClips.frame(game, 3200);
+takes.at(-1).flush();
+await share.onclick();
+assert.equal(shared?.files[0].name, 'gol-jujuy.webm');
+assert.equal(shared.text, undefined);
+navigator.canShare = () => true;
+await share.onclick();
+assert.ok(shared.text.includes(game.rematchUrl));
+game.goalClips.reset();
+console.log('Share preserves files when mixed text is unsupported.');

@@ -655,7 +655,7 @@
   <!-- Desafío del Lobito HUD (60s Arcade Mini-Game) -->
   <dialog id="ch-invite" aria-labelledby="ch-invite-title" class="hud-glass hud-accent-top m-auto w-[92vw] max-w-sm rounded-2xl p-6 text-center text-white">
     <div id="ch-invite-wolf" class="flex justify-center" aria-hidden="true"></div>
-    <p class="text-xs font-bold uppercase tracking-widest text-sky-300">Desafío del Lobito · 60 s</p>
+    <p id="ch-invite-label" class="text-xs font-bold uppercase tracking-widest text-sky-300">Desafío del Lobito · 60 s</p>
     <h2 id="ch-invite-title" class="font-display text-3xl font-bold mt-2">¿Puedes superar la marca?</h2>
     <p id="ch-invite-goal" class="font-display text-4xl font-black text-amber-300 mt-1"></p>
     <p id="ch-invite-help" class="my-4 text-sm text-slate-200"></p>
@@ -727,7 +727,7 @@
       <div class="overflow-y-auto space-y-3 text-xs mb-5">
         <label class="hidden flex items-center justify-between gap-3 bg-[#0d1626] border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
           <span><strong class="text-sky-300">Grabar mis goles · 9:16</strong>
-            <span id="clip-status" class="block mt-1 text-slate-300">Solo el juego, sin audio. Guarda el último gol en pausa o en el resultado antes de salir.</span>
+            <span id="clip-status" class="block mt-1 text-slate-300">Hinchada y relato sintético si el audio está activo. Sin micrófono. Guarda el último gol en pausa o al final.</span>
           </span>
           <input id="set-goal-clips" type="checkbox" class="w-5 h-5 shrink-0 accent-sky-400" />
         </label>
@@ -799,6 +799,10 @@
             <button class="flex-1 py-3 rounded-xl bg-sky-900 text-sky-100">Compartir gol</button>
           </div>
         </div>
+        <div data-rematch hidden>
+          <button class="btn-tactile w-full py-2.5 rounded-xl bg-sky-950 border border-sky-800 text-sky-200 font-bold text-sm">Copiar enlace de revancha</button>
+          <input hidden readonly aria-label="Enlace de revancha" class="w-full mt-2 p-2 rounded-lg bg-slate-950 text-sky-200" />
+        </div>
         <button id="btn-pause-settings" class="btn-tactile py-2.5 rounded-xl bg-[#142034] hover:bg-[#1b2a44] border border-slate-700 font-semibold text-sky-200">Ajustes y Audio</button>
         <button id="btn-restart-match" class="btn-tactile py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200">Reiniciar Partido</button>
         <button id="btn-back-lobby" class="btn-tactile py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 font-semibold text-rose-200">Volver al Lobby</button>
@@ -843,6 +847,10 @@
             <a class="flex-1 py-3 rounded-xl bg-amber-300 text-slate-950 text-center">Guardar gol · 9:16</a>
             <button class="flex-1 py-3 rounded-xl bg-sky-900 text-sky-100">Compartir gol</button>
           </div>
+        </div>
+        <div data-rematch hidden>
+          <button class="btn-tactile w-full py-2.5 rounded-xl bg-sky-950 border border-sky-800 text-sky-200 font-bold text-sm">Copiar enlace de revancha</button>
+          <input hidden readonly aria-label="Enlace de revancha" class="w-full mt-2 p-2 rounded-lg bg-slate-950 text-sky-200" />
         </div>
         <button id="btn-start-second-half" class="hidden btn-tactile py-3 rounded-xl bg-sky-500 hover:bg-sky-400 font-bold text-slate-950">Jugar Segundo Tiempo</button>
         <button id="btn-start-penalties" class="hidden btn-tactile py-3 rounded-xl bg-amber-500 hover:bg-amber-400 font-bold text-slate-950">Definir por Penales</button>

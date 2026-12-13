@@ -1,4 +1,6 @@
-// Only the rendered pitch is copied. No screen capture, audio or network access.
+import { addStadiumSound, goalCall } from './clip-sound.js';
+
+// Only the pitch and local game audio. No screen or microphone capture.
 const WIDTH = 540, HEIGHT = 960, FPS = 24;
 
 function drawFrame(ctx, source, match, goal) {
@@ -41,6 +43,7 @@ export function createGoalClips(canvas, Recorder, mimeType, publish, onFailure =
       take.keep = false;
       onFailure();
     } finally {
+      take.sound?.close();
       take.stream.getTracks().forEach(track => track.stop());
     }
   }
@@ -53,7 +56,7 @@ export function createGoalClips(canvas, Recorder, mimeType, publish, onFailure =
     publish(null);
   }
 
-  function begin(now) {
+  function begin(now, audio) {
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
     const take = {
@@ -61,8 +64,22 @@ export function createGoalClips(canvas, Recorder, mimeType, publish, onFailure =
       chunks: [], generation, ctx: canvas.getContext('2d')
     };
     current = take;
-    const recorder = new Recorder(take.stream, { mimeType, videoBitsPerSecond: 2400000 });
-    take.recorder = recorder;
+    take.sound = addStadiumSound(audio, take.stream);
+    const options = { mimeType, videoBitsPerSecond: 2400000 };
+    try {
+      take.recorder = new Recorder(take.stream, options);
+      take.recorder.start();
+    } catch (error) {
+      if (!take.sound) throw error;
+      // A browser may accept video-only but reject the mixed stream.
+      take.sound.close();
+      take.sound = null;
+      take.stream.getTracks().forEach(track => track.stop());
+      take.stream = canvas.captureStream(FPS);
+      take.recorder = new Recorder(take.stream, options);
+      take.recorder.start();
+    }
+    const recorder = take.recorder;
     recorder.ondataavailable = e => { if (e.data.size) take.chunks.push(e.data); };
     recorder.onerror = () => {
       take.keep = false;
@@ -74,7 +91,6 @@ export function createGoalClips(canvas, Recorder, mimeType, publish, onFailure =
       if (!take.chunks.length) return onFailure();
       publish(new Blob(take.chunks, { type: mimeType }));
     };
-    recorder.start();
     // Also release the track if WebGL or requestAnimationFrame stalls.
     take.limit = setTimeout(() => { if (current === take) stop(take.goal); }, 10000);
   }
@@ -92,11 +108,12 @@ export function createGoalClips(canvas, Recorder, mimeType, publish, onFailure =
       return;
     }
     try {
-      if (!current && (shot || newGoal)) begin(now);
+      if (!current && (shot || newGoal)) begin(now, game.audio);
       if (!current) return;
       if (newGoal) {
         current.goal = true;
         current.generation = ++generation;
+        current.sound?.call();
       }
       if (current.goal && !goal) return stop(true);
       if (!goal && now - current.start >= 4000) return stop(false);
@@ -152,7 +169,14 @@ export function setupGoalClips(game) {
       const selected = file;
       if (!selected) return;
       try {
-        await navigator.share({ files: [selected] });
+        const payload = { files: [selected] };
+        if (game.rematchUrl) {
+          const text = '¿Aceptas la revancha? ' + game.rematchUrl;
+          try {
+            if (navigator.canShare({ ...payload, text })) payload.text = text;
+          } catch { /* File-only sharing was already checked at publication. */ }
+        }
+        await navigator.share(payload);
       } catch (error) {
         if (selected === file && error.name !== 'AbortError') panel.querySelector('button').hidden = true;
       }
@@ -164,6 +188,7 @@ export function setupGoalClips(game) {
   const hint = status.textContent;
   input.onchange = () => {
     status.textContent = hint;
+    if (input.checked) goalCall();
     clips.enable(input.checked);
   };
   window.addEventListener('pagehide', clips.reset);
