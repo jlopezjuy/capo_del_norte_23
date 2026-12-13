@@ -7,7 +7,7 @@ S2. "audio del estadio, relato de gol" — assume the vertical clip mix, using i
 S3. "revancha mediante enlace" — assume a voluntary new 0–0 game with matching lobby selections, not an online session. Test local sharing, parsing and acceptance.
 ## Tasks
 - T1 S1 inline, explicit Git operation, done at 2ad672a.
-- T2 S2–S3 inline integrated clip delivery, shared recorder and controls, independent lifecycle check (items 3 and 4), verified.
+- T2 S2–S3 inline integrated clip delivery, shared recorder and controls, independent lifecycle check (items 3 and 4), verified in 1a15cd0 (427 authored changes including independent probes, kept together for the share flow; native assessment unavailable).
 ## Log
 L1. "haz push del sprint 2 y después continúa con el audio del estadio, relato de gol y revancha mediante enlace"
 L2. origin/codex/vertical-goal-clips push succeeded; no further push. Engram mirror pending.
